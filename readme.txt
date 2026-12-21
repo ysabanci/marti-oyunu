@@ -1,7 +1,13 @@
+-------------------------------		OYNANIŞ		-----------------------------------
+	ZİPLA   [SPACE]
+
+	DURDUR	[P]
+
+	TEKRAR	[R]
+
+	ÇIKIŞ	[ESC]
+	
 1-) Özgür EKİZOĞLU - Yiğit SABANCI
-
-
-
 
 
 
