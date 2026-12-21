@@ -1,0 +1,10 @@
+# Derleme çıktıları
+cmake-build-*/
+build/
+
+# CLion ve macOS
+.idea/
+.DS_Store
+
+# Oyunun kendi oluşturduğu skor dosyası
+highscores.txt
