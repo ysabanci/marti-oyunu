@@ -1,3 +1,6 @@
+// Martı Firarda - PAÜ Bilgisayar Mühendisliği, Algoritmalar ve Programlama dersi projesi
+// Yazanlar: Yiğit Sabancı, Özgür Ekizoğlu
+
 #include "raylib.h"
 #include <stdlib.h>
 #include <time.h>
@@ -11,7 +14,7 @@
 #define DOSYA_YOLU "/Users/ysabanci/CLionProjects/oyun/raylibdokusu/"
 #define SKOR_DOSYASI "highscores.txt"
 #define MAX_SKOR 10
-// Oyun modlarını tanımlayan enum
+// Oyun modlarını tanımlayan enum. Sırası önemli: aşağıdaki tablolarda, arkaPlanlar ve muzikler dizilerinde indeks olarak kullanılıyor
 typedef enum { NORMAL_MOD, SEYTANI_MOD, ILAHI_MOD } OyunModu;
 
 // Oyun elementlerinin struct yapıları
@@ -19,12 +22,13 @@ typedef struct { Vector2 pozisyon; Vector2 hiz; float yaricap; int can; int skor
 typedef struct { Rectangle alan; bool aktif; Texture2D doku; } Dusman;
 typedef struct { Vector2 pozisyon; float yaricap; bool aktif; Texture2D doku; float donusAcisi; } Simit;
 typedef struct { Rectangle alan; bool aktif; Texture2D doku; } GizemliKutu;
-typedef struct { char isim[9]; int skor; } SkorKaydi;
+typedef struct { char isim[9]; int skor; } SkorKaydi; // 8 harf + sondaki '\0'
 
 // FIZIK AYARI VE OYUN MEKANIGI TABLOSU (Sırasıyla Normal, Şeytani, İlahi Mod)
 const float HIZ_MODU[]       = { 200.0f, 500.0f, 200.0f };
 const float YERCEKIMI_MODU[] = { 800.0f, 800.0f, 400.0f };
 const float ZIPLAMA_MODU[]   = { -350.0f, -350.0f, -250.0f };
+// İhtimaller binde cinsinden, her karede her boş slot için ayrı ayrı deneniyor
 const int   DUSMAN_IHTIMALI[]= { 10, 30, 2 };
 const int   SIMIT_IHTIMALI[] = { 10, 2, 30 };
 
@@ -40,6 +44,7 @@ void SkorlariYukle() {
     FILE *dosya = fopen(SKOR_DOSYASI, "r");
     if (dosya) {
         for (int i = 0; i < MAX_SKOR; i++) {
+            // %8s ile en fazla 8 harf okunuyor ki isim[9] dizisi taşmasın
             if (fscanf(dosya, "%8s %d", enYuksekSkorlar[i].isim, &enYuksekSkorlar[i].skor) != 2) {
                 strcpy(enYuksekSkorlar[i].isim, "*"); enYuksekSkorlar[i].skor = 0;
             }
@@ -79,7 +84,7 @@ void SiralaVeSkorEkle(const char* isim, int skor) {
         SkorlariKaydet();
     }
 }
-// Oyunu sıfırlayan fonksiyon
+// Oyunu sıfırlayan fonksiyon (pointer alıyor çünkü main içindeki değişkenlerin kendisini değiştirmesi lazım)
 void OyunuSifirla(Oyuncu *o, Dusman dusmanlar[], Simit simitler[], GizemliKutu kutular[], float *hiz, float *sogumaSuresi) {
     o->pozisyon = (Vector2){ 100, 225 }; o->hiz = (Vector2){ 0, 0 };
     o->can = 10; o->skor = 0; o->yaricap = 9.0f;
@@ -121,6 +126,7 @@ int main(void)
     muzikler[2][1] = LoadMusicStream(DOSYA_YOLU "h2.ogg");
     muzikler[2][2] = LoadMusicStream(DOSYA_YOLU "h3.ogg");
 
+    // Normal modun tek şarkısı var, dizide boş kalan yerleri atlamak için buffer kontrol ediliyor
     for(int m=0; m<3; m++) for(int t=0; t<3; t++) if(muzikler[m][t].stream.buffer) muzikler[m][t].looping = true; // Döngüsel yap
 
     // SES EFEKTİ YÜKLEME
@@ -160,6 +166,7 @@ int main(void)
         if (!isimGirildi) {
             int tus = GetCharPressed();
             while (tus > 0) { //while kullanim sebebi girdinin kare hizindan dolayi zarara ugramamasi.
+                // 32-125 arası klavyeden yazılabilen ASCII karakterler, Türkçe harfler bu aralıkta yok
                 if ((tus >= 32) && (tus <= 125) && (IsimHarfSayisi < 8)) {
                     OyuncuAdi[IsimHarfSayisi] = (char)tus;
                     OyuncuAdi[IsimHarfSayisi+1] = '\0';
@@ -180,7 +187,7 @@ int main(void)
                 DrawText(OyuncuAdi, ekranGenisligi/2 - 50, ekranYuksekligi/2, 40, MAROON);
                 DrawText("Baslamak icin ENTER", ekranGenisligi/2 - 100, ekranYuksekligi/2 + 60, 20, LIGHTGRAY);
             EndDrawing();
-            continue;
+            continue; // İsim girilmeden aşağıdaki oyun kısmına geçme
         }
 
         if (IsKeyPressed(KEY_F)) { ToggleFullscreen(); tamEkran = !tamEkran; }
@@ -188,7 +195,7 @@ int main(void)
 
         if (!oyunBitti && !duraklat)
         {
-            float deltaZaman = GetFrameTime();
+            float deltaZaman = GetFrameTime(); // Son kareden beri geçen süre, hızlar bununla çarpılıyor ki oyun her bilgisayarda aynı hızda aksın
 
             // MÜZİK GÜNCELLEME
             if (IsAudioStreamValid(muzikler[mevcutMod][mevcutMuzikIndeksi].stream)) {
@@ -196,6 +203,7 @@ int main(void)
             }
 
             // ZAMANLAYICI VE MOD GÜNCELLEMELERİ
+            // Mod süresi tam bu karede bittiyse bir kereliğine normal moda dön
             if (efektSayaci > 0 && (efektSayaci -= deltaZaman) <= 0) {
                 StopMusicStream(muzikler[mevcutMod][mevcutMuzikIndeksi]);
                 mevcutMod = NORMAL_MOD;
@@ -209,18 +217,19 @@ int main(void)
 
             // Moda göre hız ve arka plan
             kaydirmaHizi = HIZ_MODU[mevcutMod];
-            // Arka plan kayması
+            // Arka plan kayması (oyunun yarı hızında kayıyor, derinlik hissi için)
             Texture2D aktifArkaPlan = arkaPlanlar[mevcutMod];
             float bgOlcek = (float)ekranYuksekligi / aktifArkaPlan.height;
             arkaPlanKaymasi -= kaydirmaHizi * 0.5f * deltaZaman;
             if (arkaPlanKaymasi <= -(aktifArkaPlan.width * bgOlcek)) arkaPlanKaymasi = 0;
 
             // MARTI FİZİK
+            // Ekranda y ekseni aşağı doğru artıyor, o yüzden zıplama hızı eksi yerçekimi artı
             if (IsKeyPressed(KEY_SPACE)) marti.hiz.y = ZIPLAMA_MODU[mevcutMod];
             marti.hiz.y += YERCEKIMI_MODU[mevcutMod] * deltaZaman;
             marti.pozisyon.y += marti.hiz.y * deltaZaman;
 
-            // SINIRLAR
+            // SINIRLAR (tavana çarpınca 1 can gider, aşağı düşünce oyun direkt biter)
             if (marti.pozisyon.y - marti.yaricap < 0) {
                 marti.pozisyon.y = marti.yaricap; marti.hiz.y = 0;
                 marti.can--; PlaySound(efxHasar);
@@ -228,7 +237,7 @@ int main(void)
             }
             if (marti.pozisyon.y + marti.yaricap >= ekranYuksekligi) { oyunBitti = true; PlaySound(efxOyunBitti); }
 
-            // DÜŞMANLAR
+            // DÜŞMANLAR (aktif olmayan slot tekrar kullanılıyor, yani ekranda en fazla MAX_DUSMAN kartal olur)
             for (int i = 0; i < MAX_DUSMAN; i++) {
                 if (!dusmanlar[i].aktif) {
                     if (GetRandomValue(0, 1000) < DUSMAN_IHTIMALI[mevcutMod]) {
@@ -316,7 +325,7 @@ int main(void)
                     skorCarpani = 2;       // Puanları 2 ile çarp
                     skorCarpanSayaci = 10.0f; // Bu etki 10 saniye sürsün
                 }
-                // DURUM 3: MOD DEĞİŞİMİ - KIYAMET
+                // DURUM 3: MOD DEĞİŞİMİ (zar 3, 4, 5 veya 6 gelirse)
                 else {
                     StopMusicStream(muzikler[mevcutMod][mevcutMuzikIndeksi]); // Eski müziği sustur
 
@@ -347,7 +356,7 @@ int main(void)
 else if (oyunBitti) {
 
     // SKOR KAYDI:
-    // Oyun döngüsü saniyede 60 kez çalıştığı için, skoru defalarca kaydetmemek adına
+    // Oyun döngüsü saniyede 120 kez çalıştığı için, skoru defalarca kaydetmemek adına
     // 'skorKaydedildi' bayrağını (flag) kullanıyoruz. Sadece 1 kere çalışır.
     if (!skorKaydedildi) {
         SiralaVeSkorEkle(OyuncuAdi, marti.skor);
@@ -384,6 +393,7 @@ else if (oyunBitti) {
             Texture2D aktifArkaPlan = arkaPlanlar[mevcutMod];
             float bgOlcek = (float)ekranYuksekligi / aktifArkaPlan.height;
             float olcekliGenislik = aktifArkaPlan.width * bgOlcek;
+            // Arka plan yan yana iki kere çiziliyor ki kayarken arada boşluk kalmasın
             DrawTexturePro(aktifArkaPlan, (Rectangle){0,0,aktifArkaPlan.width,aktifArkaPlan.height}, (Rectangle){arkaPlanKaymasi,0,olcekliGenislik,ekranYuksekligi}, (Vector2){0,0},0,WHITE);
             DrawTexturePro(aktifArkaPlan, (Rectangle){0,0,aktifArkaPlan.width,aktifArkaPlan.height}, (Rectangle){arkaPlanKaymasi+olcekliGenislik,0,olcekliGenislik,ekranYuksekligi}, (Vector2){0,0},0,WHITE);
 
@@ -476,6 +486,7 @@ if (!oyunBitti) {
     EndDrawing(); // Çizimi bitir ve ekrana yansıt
 }
 
+    // Yüklenen görsel ve sesleri kapanmadan önce bellekten sil
     UnloadTexture(dokuMarti); UnloadTexture(dokuKartal); UnloadTexture(dokuSimit); UnloadTexture(dokuKutu);
     for(int i=0; i<3; i++) UnloadTexture(arkaPlanlar[i]);
     for(int i=0; i<3; i++) for(int j=0; j<3; j++) UnloadMusicStream(muzikler[i][j]);
